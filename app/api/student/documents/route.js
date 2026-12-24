@@ -1,13 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { del, put } from "@vercel/blob";
 import db from "@/lib/db";
 import { authorizeStudent, studentDatabaseError } from "@/lib/student-api";
 import {
   maxStudentDocumentBytes,
   paymentReceiptType,
-  privateDocumentDirectory,
-  safeStoredDocumentPath,
+  safeStoredBlobPathname,
   studentProfilePhotoType,
   studentDocumentTypes,
 } from "@/lib/student-documents";
@@ -34,14 +32,14 @@ function safeOriginalName(name) {
 }
 
 export async function POST(request) {
-  let newPath;
+  let uploadedPathname;
   try {
     const { user, error } = await authorizeStudent();
     if (error) return error;
 
     const contentLength = Number(request.headers.get("content-length"));
     if (Number.isFinite(contentLength) && contentLength > maxStudentDocumentBytes + 256 * 1024) {
-      return Response.json({ error: "Ukuran unggahan maksimal 8 MB." }, { status: 413 });
+      return Response.json({ error: "Ukuran unggahan maksimal 4 MB." }, { status: 413 });
     }
 
     let form;
@@ -60,7 +58,7 @@ export async function POST(request) {
       return Response.json({ error: "Pilih file yang akan diunggah." }, { status: 400 });
     }
     if (file.size < 1 || file.size > maxStudentDocumentBytes) {
-      return Response.json({ error: "Ukuran file maksimal 8 MB." }, { status: 413 });
+      return Response.json({ error: "Ukuran file maksimal 4 MB." }, { status: 413 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -84,46 +82,39 @@ export async function POST(request) {
        WHERE applicant_id = ? AND document_type = ? LIMIT 1`,
       [applicantId, documentType],
     );
-    const storedName = `${randomUUID()}.${detected.extension}`;
-    newPath = safeStoredDocumentPath(storedName);
-    await mkdir(privateDocumentDirectory, { recursive: true });
-    await writeFile(newPath, buffer, { flag: "wx" });
-    try {
-      await db.execute(
-        `INSERT INTO spmb_applicant_documents
-          (applicant_id, document_type, original_name, stored_name, mime_type, file_size, status)
-         VALUES (?, ?, ?, ?, ?, ?, 'pending')
-         ON DUPLICATE KEY UPDATE
-           original_name = VALUES(original_name), stored_name = VALUES(stored_name),
-           mime_type = VALUES(mime_type), file_size = VALUES(file_size),
-           status = 'pending', updated_at = CURRENT_TIMESTAMP`,
-        [applicantId, documentType, safeOriginalName(file.name), storedName, detected.mime, buffer.length],
-      );
-    } catch (error) {
-      try {
-        await unlink(newPath);
-      } catch (cleanupError) {
-        if (cleanupError.code !== "ENOENT") console.error("SPMB document cleanup failed:", cleanupError);
-      }
-      newPath = null;
-      throw error;
-    }
+    const uploaded = await put(`${randomUUID()}.${detected.extension}`, file, {
+      access: "private",
+      addRandomSuffix: true,
+      contentType: detected.mime,
+    });
+    uploadedPathname = uploaded.pathname;
+    const storedName = safeStoredBlobPathname(uploadedPathname);
+    await db.execute(
+      `INSERT INTO spmb_applicant_documents
+        (applicant_id, document_type, original_name, stored_name, mime_type, file_size, status)
+       VALUES (?, ?, ?, ?, ?, ?, 'pending')
+       ON DUPLICATE KEY UPDATE
+         original_name = VALUES(original_name), stored_name = VALUES(stored_name),
+         mime_type = VALUES(mime_type), file_size = VALUES(file_size),
+         status = 'pending', updated_at = CURRENT_TIMESTAMP`,
+      [applicantId, documentType, safeOriginalName(file.name), storedName, detected.mime, buffer.length],
+    );
+    uploadedPathname = null;
 
     if (existing[0]?.storedName) {
       try {
-        await unlink(safeStoredDocumentPath(existing[0].storedName));
+        await del(safeStoredBlobPathname(existing[0].storedName));
       } catch (cleanupError) {
-        if (cleanupError.code !== "ENOENT") console.error("SPMB replaced document cleanup failed:", cleanupError);
+        console.error("SPMB replaced document cleanup failed:", cleanupError);
       }
     }
-    newPath = null;
     return Response.json({ success: true, status: "pending" }, { status: 201 });
   } catch (error) {
-    if (newPath) {
+    if (uploadedPathname) {
       try {
-        await unlink(newPath);
+        await del(uploadedPathname);
       } catch (cleanupError) {
-        if (cleanupError.code !== "ENOENT") console.error("SPMB document cleanup failed:", cleanupError);
+        console.error("SPMB document cleanup failed:", cleanupError);
       }
     }
     return studentDatabaseError(error, "Dokumen tidak dapat disimpan.");

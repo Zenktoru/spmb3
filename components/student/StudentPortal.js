@@ -21,6 +21,7 @@ const documentTypes = [
   { type: "health_certificate", label: "Surat Keterangan Sehat", required: true },
   { type: "achievement", label: "Sertifikat Prestasi", required: false },
 ];
+const maxStudentDocumentBytes = 4 * 1024 * 1024;
 
 const tracks = ["Jalur Umum", "Prestasi Akademik", "Rapor Unggulan", "Ujian Mandiri", "Kemitraan & Afirmasi"];
 
@@ -271,6 +272,11 @@ export default function StudentPortal({ user, onLogout }) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !uploadingType) return;
+    if (file.size > maxStudentDocumentBytes) {
+      setError("Ukuran file maksimal 4 MB.");
+      setUploadingType("");
+      return;
+    }
     const type = uploadingType;
     setBusy(true);
     setMessage("");
@@ -355,7 +361,7 @@ export default function StudentPortal({ user, onLogout }) {
   const titleMap = {
     dashboard: ["Dashboard Calon Siswa", "Selamat datang di Portal PMB, pantau status seleksi Anda di sini."],
     registration: ["Formulir Biodata Pendaftaran", "Isi dengan lengkap seluruh bagian data pribadi dan prasyarat pendaftaran."],
-    documents: ["Unggah Berkas Pendukung", "Lengkapi berkas pendaftaran Anda. Format yang didukung: PDF, JPG, PNG (maks. 8 MB)."],
+    documents: ["Unggah Berkas Pendukung", "Lengkapi berkas pendaftaran Anda. Format yang didukung: PDF, JPG, PNG (maks. 4 MB)."],
     payments: ["Pembayaran Pendaftaran", "Lengkapi pembayaran biaya pendaftaran SPMB untuk melanjutkan proses seleksi."],
     schedules: ["Jadwal Seleksi & Ujian", "Pantau agenda registrasi, seleksi, serta tanggal-tanggal penting ujian masuk."],
     announcements: ["Pengumuman Terbaru", "Ikuti informasi, pengumuman jadwal, kelulusan, dan siaran akademik di sini."],
@@ -570,7 +576,7 @@ function RegistrationPage({ profile, update, onSubmit, busy }) {
 function DocumentsPage({ documents, uploadedRequired, onUpload, onDownload, busy }) {
   const list = documentTypes;
   return <div className={styles.stack}>
-    <div className={styles.infoBanner}><Icon name="bell" size={16} /><span>Pastikan seluruh hasil scan dokumen terlihat jelas, tidak terpotong, dan dapat terbaca sempurna oleh Panitia SPMB. Maksimal ukuran file 8 MB.</span></div>
+    <div className={styles.infoBanner}><Icon name="bell" size={16} /><span>Pastikan seluruh hasil scan dokumen terlihat jelas, tidak terpotong, dan dapat terbaca sempurna oleh Panitia SPMB. Maksimal ukuran file 4 MB.</span></div>
     <section className={styles.panel}>
       <div className={styles.panelTitle}><div><h2>Daftar Berkas Persyaratan</h2><p>{uploadedRequired} dari {documentTypes.filter((item) => item.required).length} berkas wajib telah diunggah.</p></div></div>
       <div className={styles.documentList}>

@@ -1,7 +1,7 @@
-import { readFile } from "node:fs/promises";
+import { get } from "@vercel/blob";
 import db from "@/lib/db";
 import { authorizeStudent, studentDatabaseError } from "@/lib/student-api";
-import { safeStoredDocumentPath, studentProfilePhotoType } from "@/lib/student-documents";
+import { safeStoredBlobPathname, studentProfilePhotoType } from "@/lib/student-documents";
 
 export async function GET() {
   try {
@@ -18,18 +18,18 @@ export async function GET() {
     if (!["image/jpeg", "image/png"].includes(rows[0].mimeType)) {
       return Response.json({ error: "Format foto profil tidak valid." }, { status: 415 });
     }
-    const file = await readFile(safeStoredDocumentPath(rows[0].storedName));
-    return new Response(file, {
+    const blob = await get(safeStoredBlobPathname(rows[0].storedName), { access: "private" });
+    if (!blob?.stream) return Response.json({ error: "Foto profil tidak tersedia." }, { status: 404 });
+    return new Response(blob.stream, {
       headers: {
         "Content-Type": rows[0].mimeType,
-        "Content-Length": String(file.length),
+        "Content-Length": String(blob.blob.size),
         "Content-Disposition": "inline",
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {
-    if (error.code === "ENOENT") return Response.json({ error: "Foto profil tidak tersedia." }, { status: 404 });
     return studentDatabaseError(error, "Foto profil tidak dapat dimuat.");
   }
 }

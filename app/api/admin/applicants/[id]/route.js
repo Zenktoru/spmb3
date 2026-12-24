@@ -1,4 +1,6 @@
+import { del } from "@vercel/blob";
 import db from "@/lib/db";
+import { safeStoredBlobPathname } from "@/lib/student-documents";
 import {
   authorizeAdmin,
   databaseError,
@@ -78,8 +80,19 @@ export async function DELETE(_request, { params }) {
     if (error) return error;
     const id = validId((await params).id);
     if (!id) return Response.json({ error: "ID pendaftar tidak valid." }, { status: 400 });
+    const [documents] = await db.execute(
+      "SELECT stored_name AS storedName FROM spmb_applicant_documents WHERE applicant_id = ?",
+      [id],
+    );
     const [result] = await db.execute("DELETE FROM spmb_applicants WHERE id = ?", [id]);
     if (result.affectedRows === 0) return Response.json({ error: "Pendaftar tidak ditemukan." }, { status: 404 });
+    for (const document of documents) {
+      try {
+        await del(safeStoredBlobPathname(document.storedName));
+      } catch (cleanupError) {
+        console.error("SPMB deleted applicant document cleanup failed:", cleanupError);
+      }
+    }
     return Response.json({ success: true });
   } catch (error) {
     return databaseError(error, "Pendaftar tidak dapat dihapus.");

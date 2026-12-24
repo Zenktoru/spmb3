@@ -1,7 +1,7 @@
-import { readFile } from "node:fs/promises";
+import { get } from "@vercel/blob";
 import db from "@/lib/db";
 import { authorizeAdmin, databaseError, readJson, validId } from "@/lib/admin-api";
-import { safeStoredDocumentPath } from "@/lib/student-documents";
+import { safeStoredBlobPathname } from "@/lib/student-documents";
 
 const documentStatuses = ["pending", "verified", "rejected"];
 
@@ -18,18 +18,18 @@ export async function GET(_request, { params }) {
       [id],
     );
     if (!rows.length) return Response.json({ error: "Dokumen tidak ditemukan." }, { status: 404 });
-    const file = await readFile(safeStoredDocumentPath(rows[0].storedName));
-    return new Response(file, {
+    const blob = await get(safeStoredBlobPathname(rows[0].storedName), { access: "private" });
+    if (!blob?.stream) return Response.json({ error: "Berkas tidak tersedia di penyimpanan." }, { status: 404 });
+    return new Response(blob.stream, {
       headers: {
         "Content-Type": rows[0].mimeType,
         "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(rows[0].originalName || "dokumen")}`,
-        "Content-Length": String(file.length),
+        "Content-Length": String(blob.blob.size),
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {
-    if (error.code === "ENOENT") return Response.json({ error: "Berkas tidak tersedia di penyimpanan." }, { status: 404 });
     return databaseError(error, "Dokumen pendaftar tidak dapat diunduh.");
   }
 }
