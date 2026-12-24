@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SPMB3
 
-## Getting Started
+Aplikasi SPMB berbasis Next.js dengan MySQL/MariaDB Laragon.
 
-First, run the development server:
+## Menjalankan di Laragon
+
+1. Buka Laragon dan klik **Start All** (pastikan MySQL aktif).
+2. Jalankan seluruh isi `database.sql` di HeidiSQL. File tersebut membuat database serta tabel autentikasi, pendaftar, seleksi, jadwal, pengumuman, pembayaran, dan pengaturan.
+3. Periksa `.env.local`. Nilai awal menggunakan konfigurasi Laragon standar: `root`, tanpa password, dan port `3306`. Sesuaikan jika konfigurasi Laragon berbeda. Atur `ADMIN_INVITE_CODE` dan `KEPALA_SEKOLAH_INVITE_CODE` ke kode rahasia terpisah yang hanya dibagikan kepada masing-masing pengelola.
+4. Dari terminal di folder proyek, jalankan:
+
+   ```bash
+   npm run dev
+   ```
+
+5. Buka [http://localhost:3000](http://localhost:3000) untuk mendaftar atau login sebagai Admin, Kepala Sekolah, atau Siswa. Admin mendapat dashboard untuk mengelola pendaftar, nilai seleksi, jadwal, pengumuman, laporan, pembayaran, dan pengaturan. Kepala Sekolah mendapat dashboard pemantauan tanpa akses ubah data. Siswa mendapat portal untuk melengkapi biodata, mengunggah berkas, memilih metode pembayaran, melihat jadwal dan pengumuman, serta mengatur profil dan kata sandi. Berkas disimpan privat di folder `.private`, bukan di folder publik. Pembayaran saat ini diverifikasi manual oleh Admin setelah bukti diunggah; integrasi VA/QRIS otomatis membutuhkan payment gateway sekolah. Pendaftar Siswa yang membuat akun otomatis muncul pada daftar pendaftar. Pendaftaran Admin dan Kepala Sekolah masing-masing memerlukan kode undangan di `.env.local`; email dan NIP/NISN yang digunakan harus unik.
+
+Gunakan [http://localhost:3000/api/db-check](http://localhost:3000/api/db-check) untuk memeriksa koneksi dan semua tabel aplikasi. Respons `{"connected":true,"database":"spmb3","schemaReady":true}` menandakan database siap digunakan. Jika `schemaReady` bernilai `false`, jalankan `database.sql` di HeidiSQL; jika koneksi gagal, pastikan MySQL berjalan dan `.env.local` sesuai konfigurasi Laragon.
+
+## Halaman Login dan Pendaftaran
+
+Setiap jenis akun memiliki halaman login dan pendaftaran tersendiri:
+
+- Siswa: `/siswa/login` dan `/siswa/daftar` (halaman utama `/` membuka login siswa).
+- Admin: `/admin/login` dan `/admin/daftar`.
+- Kepala Sekolah: `/kepala-sekolah/login` dan `/kepala-sekolah/daftar`.
+
+Next.js dijalankan oleh Node.js di port 3000; folder ini berada di `C:\laragon\www` dan menggunakan layanan MySQL dari Laragon. Untuk perubahan konfigurasi `.env.local`, mulai ulang `npm run dev`.
+
+## Perintah
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run lint
+npm run build
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
