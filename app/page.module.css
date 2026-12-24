@@ -83,6 +83,50 @@
   text-align: center;
 }
 
+.roleSwitcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.roleLink {
+  display: grid;
+  min-height: 38px;
+  place-items: center;
+  padding: 6px 8px;
+  border: 1px solid #b8d0df;
+  border-radius: 999px;
+  color: #315a73;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.roleLink:hover {
+  border-color: #2f91cb;
+  background: #f0f8fc;
+  color: #15577e;
+}
+
+.roleLinkActive {
+  border-color: #15577e;
+  background: #15577e;
+  color: #fff;
+}
+
+.roleLinkActive:hover {
+  background: #104664;
+  color: #fff;
+}
+
+.roleLink:focus-visible {
+  outline: 3px solid rgb(47 145 203 / 28%);
+  outline-offset: 2px;
+}
+
 .form {
   display: grid;
   gap: 13px;

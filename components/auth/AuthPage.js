@@ -178,6 +178,19 @@ export default function AuthPage({ role, mode }) {
         <div className={styles.cardBody}>
           <p className={styles.roleHint}>{activeRole.description}</p>
 
+          <nav className={styles.roleSwitcher} aria-label="Pilih jenis akun">
+            {Object.entries(roles).map(([roleKey, roleInfo]) => (
+              <a
+                key={roleKey}
+                href={`${roleInfo.basePath}/${isRegister ? "daftar" : "login"}`}
+                className={`${styles.roleLink} ${roleKey === role ? styles.roleLinkActive : ""}`}
+                aria-current={roleKey === role ? "page" : undefined}
+              >
+                {roleInfo.label}
+              </a>
+            ))}
+          </nav>
+
           <form method="post" className={styles.form} onSubmit={handleSubmit}>
             {isRegister && (
               <>
