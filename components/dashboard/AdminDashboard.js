@@ -93,7 +93,7 @@ async function requestJson(url, options = {}) {
   return data;
 }
 
-function DocumentReviewModal({ modal, onClose }) {
+function DocumentReviewModal({ modal, onClose, readOnly }) {
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [workingId, setWorkingId] = useState(null);
@@ -138,8 +138,10 @@ function DocumentReviewModal({ modal, onClose }) {
                 <div><strong>{document.originalName}</strong><small>{document.type} · {(document.fileSize / 1024).toFixed(0)} KB</small></div>
                 <StatusBadge status={document.status} />
                 <a className={styles.textAction} href={`/api/admin/documents/${document.id}`}>Unduh</a>
-                <button className={styles.textAction} disabled={workingId === document.id} onClick={() => setStatus(document, "verified")}>Verifikasi</button>
-                <button className={styles.textAction} disabled={workingId === document.id} onClick={() => setStatus(document, "rejected")}>Tolak</button>
+                {!readOnly && <>
+                  <button className={styles.textAction} disabled={workingId === document.id} onClick={() => setStatus(document, "verified")}>Verifikasi</button>
+                  <button className={styles.textAction} disabled={workingId === document.id} onClick={() => setStatus(document, "rejected")}>Tolak</button>
+                </>}
               </div>
             ))}</div>
             : <EmptyState title="Belum ada berkas" description="Berkas yang diunggah Siswa akan muncul di sini." />}
@@ -589,7 +591,7 @@ export default function AdminDashboard({ user, onLogout }) {
 
       {modal && (
         modal.type === "documents"
-          ? <DocumentReviewModal modal={modal} onClose={() => setModal(null)} />
+          ? <DocumentReviewModal modal={modal} onClose={() => setModal(null)} readOnly={isSchoolPrincipal} />
           : <Modal
             modal={modal}
             busy={busy}
@@ -714,7 +716,7 @@ function ApplicantsView({ data, search, setSearch, status, setStatus, page, setP
                 <tr key={row.id}>
                   <td>{(page - 1) * 10 + index + 1}</td><td className={styles.personCell}>{row.name}</td><td>{row.nisn}</td><td>{row.schoolName}</td><td>{row.track}</td><td>{formatDate(row.registeredAt, { day: "numeric", month: "short", year: "numeric" })}</td><td><StatusBadge status={row.status} /></td>
                   <td>{readOnly
-                    ? <button className={styles.textAction} onClick={() => onView(row)}>Detail</button>
+                    ? <div className={styles.rowActions}><button className={styles.textAction} onClick={() => onView(row)}>Detail</button><button className={styles.actionIcon} onClick={() => onDocuments(row)} title="Lihat berkas"><Icon name="folder" size={15} /></button></div>
                     : <div className={styles.rowActions}><button className={styles.actionIcon} onClick={() => onEdit(row)} title="Lihat atau edit"><Icon name="eye" size={15} /></button><button className={styles.actionIcon} onClick={() => onDocuments(row)} title="Periksa berkas"><Icon name="folder" size={15} /></button><button className={styles.actionIcon} onClick={() => onEdit(row)} title="Edit"><Icon name="edit" size={15} /></button><button className={`${styles.actionIcon} ${styles.dangerAction}`} onClick={() => onDelete(row)} title="Hapus"><Icon name="trash" size={15} /></button></div>}
                   </td>
                 </tr>

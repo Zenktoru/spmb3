@@ -1,9 +1,9 @@
 import db from "@/lib/db";
-import { authorizeAdmin, databaseError, validId } from "@/lib/admin-api";
+import { authorizeDashboardViewer, databaseError, validId } from "@/lib/admin-api";
 
 export async function GET(_request, { params }) {
   try {
-    const { error } = await authorizeAdmin();
+    const { error } = await authorizeDashboardViewer();
     if (error) return error;
     const applicantId = validId((await params).id);
     if (!applicantId) return Response.json({ error: "ID pendaftar tidak valid." }, { status: 400 });

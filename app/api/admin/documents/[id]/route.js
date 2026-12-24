@@ -1,13 +1,13 @@
 import { get } from "@vercel/blob";
 import db from "@/lib/db";
-import { authorizeAdmin, databaseError, readJson, validId } from "@/lib/admin-api";
+import { authorizeAdmin, authorizeDashboardViewer, databaseError, readJson, validId } from "@/lib/admin-api";
 import { safeStoredBlobPathname } from "@/lib/student-documents";
 
 const documentStatuses = ["pending", "verified", "rejected"];
 
 export async function GET(_request, { params }) {
   try {
-    const { error } = await authorizeAdmin();
+    const { error } = await authorizeDashboardViewer();
     if (error) return error;
     const id = validId((await params).id);
     if (!id) return Response.json({ error: "ID dokumen tidak valid." }, { status: 400 });
